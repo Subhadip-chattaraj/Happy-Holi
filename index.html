@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Happy Holi – Animated Text & Color Blast</title>
+
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      body {
+        background: linear-gradient(135deg, #ff5f6d, #ffc371);
+        overflow: hidden;
+      }
+
+      #app {
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        position: relative;
+      }
+
+      /* card */
+      .card-box {
+        background: white;
+        padding: 30px;
+        border-radius: 16px;
+        box-shadow: 0 12px 25px rgba(0, 0, 0, 0.25);
+        z-index: 5;
+        max-width: 420px;
+        width: 100%;
+      }
+
+      /* animated Happy Holi text */
+      .holi-text {
+        font-size: 2.8rem;
+        font-weight: 800;
+        background: linear-gradient(
+          90deg,
+          #ff1744,
+          #ff9100,
+          #ffee58,
+          #00e676,
+          #2979ff,
+          #d500f9,
+          #ff1744
+        );
+        background-size: 400% 100%;
+        -webkit-background-clip: text;
+        color: transparent;
+
+        animation:
+          shimmer 3s linear infinite,
+          floatText 2.5s ease-in-out infinite;
+      }
+
+      /* rainbow moving effect */
+      @keyframes shimmer {
+        0% {
+          background-position: 0% 50%;
+        }
+        100% {
+          background-position: 100% 50%;
+        }
+      }
+
+      /* soft bounce / float */
+      @keyframes floatText {
+        0% {
+          transform: translateY(0);
+          text-shadow: 0 0 5px rgba(0, 0, 0, 0.15);
+        }
+        50% {
+          transform: translateY(-8px);
+          text-shadow: 0 0 18px rgba(255, 0, 150, 0.4);
+        }
+        100% {
+          transform: translateY(0);
+          text-shadow: 0 0 5px rgba(0, 0, 0, 0.15);
+        }
+      }
+
+      #blastCanvas {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="blastCanvas"></canvas>
+
+      <div class="card-box text-center">
+        <!-- Step 1 -->
+        <div id="inputBox">
+          <h4 class="mb-3">Enter your name</h4>
+          <input
+            type="text"
+            id="username"
+            class="form-control mb-3"
+            placeholder="Your name"
+          />
+          <button class="btn btn-primary w-100" onclick="startShow()">
+            Continue
+          </button>
+        </div>
+
+        <!-- Step 2 -->
+        <div id="wishBox" style="display: none">
+          <div class="holi-text mb-2">Happy Holi 🎉</div>
+          <h4 id="nameText" class="mb-3"></h4>
+          <p>Enjoy the festival of colors!</p>
+          <p>
+            Spring's festival, an annual delight, Colors splash—reds, greens,
+            purples ignite. Balloons burst, laughter's childlike grace, Holika’s
+            pyre, a sacred trace. No impediment, just pure delight, Bura na
+            mano, Holi, shining bright!
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const canvas = document.getElementById("blastCanvas");
+      const ctx = canvas.getContext("2d");
+
+      function resize() {
+        canvas.width = innerWidth;
+        canvas.height = innerHeight;
+      }
+      resize();
+      window.addEventListener("resize", resize);
+
+      let particles = [];
+      let blastTimer = null;
+
+      function randomColor() {
+        const c = [
+          "#ff1744",
+          "#ff9100",
+          "#ffee58",
+          "#00e676",
+          "#2979ff",
+          "#d500f9",
+        ];
+        return c[Math.floor(Math.random() * c.length)];
+      }
+
+      function blast(x, y) {
+        for (let i = 0; i < 120; i++) {
+          particles.push({
+            x,
+            y,
+            r: Math.random() * 4 + 2,
+            vx: (Math.random() - 0.5) * 12,
+            vy: (Math.random() - 0.5) * 12,
+            color: randomColor(),
+            life: 80,
+          });
+        }
+      }
+
+      /* continuous random blasts */
+      function autoBlast() {
+        blast(Math.random() * innerWidth, Math.random() * innerHeight);
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.fill();
+
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.2;
+          p.life--;
+
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        requestAnimationFrame(animate);
+      }
+      animate();
+
+      function startShow() {
+        const name = document.getElementById("username").value.trim();
+        if (!name) {
+          alert("Please enter your name");
+          return;
+        }
+
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+
+        document.getElementById("inputBox").style.display = "none";
+        document.getElementById("wishBox").style.display = "block";
+
+        document.getElementById("nameText").innerText =
+          "Dear " + name + ", wishing you a very colorful Holi!";
+
+        blast(innerWidth / 2, innerHeight / 2);
+
+        if (!blastTimer) {
+          blastTimer = setInterval(autoBlast, 320); // continuous blasting
+        }
+      }
+
+      /* click blast */
+      window.addEventListener("click", (e) => {
+        blast(e.clientX, e.clientY);
+      });
+    </script>
+  </body>
+</html>
